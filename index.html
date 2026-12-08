@@ -265,7 +265,7 @@ function toCp1250(s){const o=[];for(const ch of s){const c=ch.codePointAt(0);if(
 const BOOT={q:null,o:null};try{const sp=new URLSearchParams(location.search),qq=sp.get('q'),oo=sp.get('o');if(qq){BOOT.q=qq;history.replaceState(null,'',location.pathname)}if(oo&&/^[0-9a-f]{24}$/.test(oo)){BOOT.o=oo;history.replaceState(null,'',location.pathname)}}catch(_){}
 setTimeout(()=>{if(BOOT.q&&!GEO){GEO={t:0};GEO.p=getFix().then(r=>{GEO.t=Date.now();return r})}},0);
 const API=(window.CFG&&window.CFG.api)||'';
-const APP_VER='test v68';
+const APP_VER='test v69';
 const S={addreqs:[],stravne:[],ready:false,role:null,me:null,tab:'prehlad',companyId:null,ym:today().slice(0,7),detailId:null,companies:[],locations:[],users:[],entries:[],absences:[],corrections:[],locks:[],toast:null,newPin:null,err:null,scan:null,qrView:null,exportText:null,
   get isOwner(){return this.role==='admin'}};
 const $app=document.getElementById('app');
@@ -1061,7 +1061,7 @@ function viewBonus(){
   return `<div class="card">${monthNav()}<h3 style="margin-bottom:6px">Odmeny a príplatky · ${e(c.name)}</h3>
   ${locked?`<p class="note">Mesiac je uzavretý.${S.role==='admin'?' Ako administrátor ho môžete upraviť.':' Zmeny môže robiť len administrátor.'}</p>`:'<p class="muted small" style="margin:0 0 8px">Zadajte pred uzavretím mesiaca. Suma sa počíta automaticky.</p>'}
   ${BON.err?`<p class="note">${e(BON.err)}</p>`:''}
-  ${!ready?'<p class="muted">Načítavam…</p>':items.length?`<table style="width:100%;border-collapse:collapse"><tbody>${rows}</tbody></table><div style="margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div>${sums}</div><b>Spolu: ${bonF(total)} €</b></div><div class="row" style="margin-top:8px"><button class="btn sec" data-act="expBon">Stiahnuť CSV</button></div>`:'<p class="muted">Za tento mesiac zatiaľ nie sú žiadne položky.</p>'}
+  ${!ready?'<p class="muted">Načítavam…</p>':items.length?`<table style="width:100%;border-collapse:collapse"><tbody>${rows}</tbody></table><div style="margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div>${sums}</div><b>Spolu: ${bonF(total)} €</b></div><div class="row" style="margin-top:8px"><button class="btn sec" data-act="expBon">Stiahnuť CSV</button><button class="btn sec" data-act="expBonXml">XML do Pohody (hodinové)</button></div><p class="muted small" style="margin:6px 0 0">XML obsahuje len položky typu „Hodiny × sadzba“. Názov položky musí byť presne ako zložka mzdy v Pohode (sadzba sa berie z Pohody). Pevné sumy a počty zadajte v Pohode ručne podľa CSV.</p>`:'<p class="muted">Za tento mesiac zatiaľ nie sú žiadne položky.</p>'}
   </div>${form}${tp}`}
 function bonCsv(c,items,uById){
   const f=x=>(Math.round(x*100)/100).toString().replace('.',',');
@@ -1070,6 +1070,14 @@ function bonCsv(c,items,uById){
   for(const x of ord){const u=uById[x.user_id]||{};rows.push([snName(u.name),u.os_cislo||'',x.label,BON_K[x.kind]||'',x.kind==='fix'?'':f(x.qty||0),x.kind==='fix'?'':f(x.rate||0),f(x.amount||0),S.ym])}
   rows.push(['Spolu','','','','','',f(ord.reduce((s,x)=>s+(x.amount||0),0)),S.ym]);
   return '﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n')}
+function bonXml(c,items,uById,utf8){
+  const per={};
+  for(const x of items){if(x.kind!=='hod')continue;const u=uById[x.user_id];if(!u||!u.os_cislo)continue;const h=Math.round((x.qty||0)*100)/100;if(!(h>0)||!String(x.label||'').trim())continue;
+    const o=per[u.id]=per[u.id]||{u,el:{}};const k=String(x.label).trim();o.el[k]=Math.round(((o.el[k]||0)+h)*100)/100}
+  const[y,mo]=S.ym.split('-').map(Number),out=[];let n=0;
+  for(const id of Object.keys(per)){const o=per[id],keys=Object.keys(o.el);n++;
+    out.push(`  <dat:dataPackItem id="BON-${xe(o.u.id)}-${S.ym}" version="2.0">\n    <wge:wageElements version="2.0">\n      <wge:wage>\n        <typ:employment><typ:ids>${xe(o.u.os_cislo)}</typ:ids></typ:employment>\n        <typ:month>${mo}</typ:month>\n        <typ:year>${y}</typ:year>\n      </wge:wage>\n      <wge:elements>\n${keys.map(k=>`        <wge:element>\n          <wge:elementType><wge:ids>${xe(k)}</wge:ids></wge:elementType>\n          <wge:hours>${o.el[k]}</wge:hours>\n        </wge:element>`).join('\n')}\n      </wge:elements>\n    </wge:wageElements>\n  </dat:dataPackItem>`)}
+  return{xml:wrapXml(`DOCH-odmeny-${S.ym}`,c.ico||'',`Dochadzka odmeny ${S.ym}`,out,utf8),n}}
 Object.assign(handlers,{
   bonSync(el){const f=el.form;if(!f)return;const k=f.elements.kind.value;f.querySelectorAll('[data-bk]').forEach(d=>{d.style.display=d.dataset.bk.split(' ').indexOf(k)>=0?'':'none'});
     const l=f.querySelector('[data-bkl]');if(l)l.textContent=k==='hod'?'Počet hodín':'Počet';
@@ -1081,6 +1089,10 @@ Object.assign(handlers,{
   bonApply(){const c=companyOf(S.companyId),byId={};S.users.forEach(u=>{byId[u.id]=u});
     const items=BON.tpls.map(t=>({tpl:t.id,qty:t.kind==='hod'?bonHours(byId[t.user_id]||{}):undefined}));
     return call('bonusApply',{ym:S.ym,items}).then(r=>bonFetch().then(()=>toast(r.n?`Pridané položky: ${r.n}`:'Všetko už je pridané')))},
+  expBonXml(){const c=companyOf(S.companyId);const byId={};S.users.forEach(u=>{byId[u.id]=u});
+    const go=items=>{const r=bonXml(c,items,byId);if(!r.n){toast('Žiadne hodinové položky na export (typ Hodiny × sadzba, zamestnanec s os. číslom)',true);return}saveFile(fileName('odmeny-hodiny',c,'xml'),toCp1250(r.xml),'application/xml');S.exportText=bonXml(c,items,byId,true).xml;toast('XML pripravené: '+r.n+' zamestnancov')};
+    if(BON.key===bonKey())return go(BON.items);
+    return call('bonusList',{company_id:c.id,ym:S.ym}).then(d=>go(d.items||[]))},
   expBon(){const c=companyOf(S.companyId);const byId={};S.users.forEach(u=>{byId[u.id]=u});
     const go=items=>saveFile(fileName('odmeny',c,'csv'),bonCsv(c,items,byId),'text/csv;charset=utf-8');
     if(BON.key===bonKey())return go(BON.items);
