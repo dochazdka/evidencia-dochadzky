@@ -265,7 +265,7 @@ function toCp1250(s){const o=[];for(const ch of s){const c=ch.codePointAt(0);if(
 const BOOT={q:null,o:null};try{const sp=new URLSearchParams(location.search),qq=sp.get('q'),oo=sp.get('o');if(qq){BOOT.q=qq;history.replaceState(null,'',location.pathname)}if(oo&&/^[0-9a-f]{24}$/.test(oo)){BOOT.o=oo;history.replaceState(null,'',location.pathname)}}catch(_){}
 setTimeout(()=>{if(BOOT.q&&!GEO){GEO={t:0};GEO.p=getFix().then(r=>{GEO.t=Date.now();return r})}},0);
 const API=(window.CFG&&window.CFG.api)||'';
-const APP_VER='test v67';
+const APP_VER='test v68';
 const S={addreqs:[],stravne:[],ready:false,role:null,me:null,tab:'prehlad',companyId:null,ym:today().slice(0,7),detailId:null,companies:[],locations:[],users:[],entries:[],absences:[],corrections:[],locks:[],toast:null,newPin:null,err:null,scan:null,qrView:null,exportText:null,
   get isOwner(){return this.role==='admin'}};
 const $app=document.getElementById('app');
@@ -384,7 +384,7 @@ function viewShell(){
   h+=iosHint();
   if(r==='employee')return h+viewEmployee();
   if(!cs.length&&r==='manager')return h+`<div class="card">Zatiaľ vám nebola pridelená žiadna firma.</div>`;
-  const tabs=[['ziadosti','Žiadosti'+(pendingCount()?` <b style="color:#fff;background:#c0392b;border-radius:10px;padding:1px 7px;font-size:12px">${pendingCount()}</b>`:'')],['prehlad','Prehľad']];{const cc=companyOf(S.companyId)||{};if(cc.no_rides!==true)tabs.push(['cesty','Cestovné príkazy']);if(cc.veh_on)tabs.push(['voz','Vozidlá']);if(cc.veh_on&&cc.jazdy_off!==true)tabs.push(['jaz','Jazdy']);if(cc.str_off!==true)tabs.push(['stravne','Stravné']);if(cc.dok_off!==true)tabs.push(['dok','Dokumenty na podpis']);if(cc.int_off!==true)tabs.push(['int','Interné dokumenty']);if(cc.dl_on)tabs.push(['dl','Dodacie listy']);tabs.push(['ludia','Ľudia'])}
+  const tabs=[['ziadosti','Žiadosti'+(pendingCount()?` <b style="color:#fff;background:#c0392b;border-radius:10px;padding:1px 7px;font-size:12px">${pendingCount()}</b>`:'')],['prehlad','Prehľad']];{const cc=companyOf(S.companyId)||{};if(cc.no_rides!==true)tabs.push(['cesty','Cestovné príkazy']);if(cc.veh_on)tabs.push(['voz','Vozidlá']);if(cc.veh_on&&cc.jazdy_off!==true)tabs.push(['jaz','Jazdy']);if(cc.str_off!==true)tabs.push(['stravne','Stravné']);if(cc.dok_off!==true)tabs.push(['dok','Dokumenty na podpis']);if(cc.int_off!==true)tabs.push(['int','Interné dokumenty']);if(cc.dl_on)tabs.push(['dl','Dodacie listy']);tabs.push(['odm','Odmeny']);tabs.push(['ludia','Ľudia'])}
   if(r==='manager'&&S.me.company_id&&S.me.company_id===S.companyId)tabs.unshift(['moja','Moja dochádzka']);
   if(!tabs.some(t=>t[0]===S.tab)&&S.tab!=='firma'&&S.tab!=='export')S.tab='prehlad';
   if(cs.length>1)h+=`<div class="card firmbar"><label for="cs">Firma</label><select id="cs" data-act="company">${cs.map(c=>`<option value="${c.id}"${c.id===S.companyId?' selected':''}>${e(c.name)}</option>`).join('')}</select></div>`;
@@ -393,7 +393,7 @@ function viewShell(){
   if(!cs.length&&r==='admin')S.tab='firma';
   h+=`<div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" data-act="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]&&!S.detailId}">${t[1]}</button>`).join('')}</div>`;
   if(S.detailId&&S.tab==='prehlad')return h+viewDetail();
-  return h+({prehlad:viewOverview,ziadosti:viewRequests,ludia:viewPeople,export:viewExport,cesty:viewCesty,voz:viewVoz,jaz:viewKnihaJazd,dok:viewDokumenty,int:viewInterne,dl:viewDl,stravne:viewStravne,moja:viewEmployee,firma:viewCompanies}[S.tab]||viewOverview)();
+  return h+({prehlad:viewOverview,ziadosti:viewRequests,ludia:viewPeople,export:viewExport,cesty:viewCesty,voz:viewVoz,jaz:viewKnihaJazd,dok:viewDokumenty,int:viewInterne,dl:viewDl,stravne:viewStravne,odm:viewBonus,moja:viewEmployee,firma:viewCompanies}[S.tab]||viewOverview)();
 }
 function pendingCount(){const ids=new Set([S.companyId]);return S.absences.filter(a=>a.status==='pending'&&ids.has(a.company_id)).length+S.corrections.filter(c=>c.status==='pending'&&ids.has(c.company_id)).length+(S.addreqs||[]).filter(a=>a.status==='pending'&&ids.has(a.company_id)).length+(S.role==='admin'?(S.chg||[]).filter(x=>x.status==='pending'&&ids.has(x.company_id)).length:0)+(S.role==='admin'?(S.onbL||[]).filter(o=>o.status==='submitted'&&ids.has(o.company_id)).length:0)}
 
@@ -734,7 +734,7 @@ function viewExport(){
   const c=companyOf(S.companyId);if(!c)return `<div class="card">Najprv založte firmu.</div>`;
   const p=exportProblems(c);
   return `<div class="card">${monthNav()}<h3 style="margin-bottom:8px">${e(c.name)}</h3>${p.length?`<div class="note"><b>Pred exportom opravte:</b><br>${p.map(e).join('<br>')}</div>`:'<p class="pill ok">Pripravené na export</p>'}
-  <div class="row" style="margin-top:8px"><button class="btn" data-act="expAbs">XML neprítomnosti</button><button class="btn" data-act="expWage">XML zložky mzdy</button><button class="btn sec" data-act="expCsv">Súhrn CSV</button></div>
+  <div class="row" style="margin-top:8px"><button class="btn" data-act="expAbs">XML neprítomnosti</button><button class="btn" data-act="expWage">XML zložky mzdy</button><button class="btn sec" data-act="expCsv">Súhrn CSV</button><button class="btn sec" data-act="expBon">Odmeny CSV</button></div>
   <p class="muted small" style="margin-top:10px">Súbory sa importujú v Pohode cez Súbor › Dátová komunikácia › XML import/export. Problémy vyššie nebránia stiahnutiu, slúžia ako kontrola.</p>
   ${S.exportText?`<details style="margin-top:8px"><summary class="small">Ak sa súbor nestiahol, zobraziť text XML</summary><p class="muted small">Uložte text do súboru s príponou .xml v kódovaní UTF-8.</p><textarea class="xml" readonly>${e(S.exportText)}</textarea></details>`:''}</div>`}
 
@@ -1019,6 +1019,80 @@ const forms={
     if(!items.length){toast('Zaškrtnite riadky, ktoré chcete uložiť.',true);return}await call('stravneSave',{company_id:c.id,items});await load();toast('Preddavky uložené')},
   saveLoc:(f,form)=>mut('locationSave',{id:form.dataset.id||undefined,company_id:form.dataset.cid,name:f.get('name'),lat:f.get('lat'),lng:f.get('lng'),radius:f.get('radius')},'Uložené')
 };
+// ═══ v68: ODMENY, PRÉMIE, OSOBNÉ OHODNOTENIE ═══
+const BON={key:'',loading:'',items:[],tpls:[],edit:null,editRec:false,err:''};
+const BON_K={fix:'Pevná suma',hod:'Hodiny × sadzba',pocet:'Počet × sadzba'};
+const bonKey=()=>S.companyId+'|'+S.ym;
+const bonF=n=>(Math.round(n*100)/100).toLocaleString('sk-SK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const bonQ=n=>(Math.round(n*100)/100).toLocaleString('sk-SK',{maximumFractionDigits:2});
+function bonHours(u){try{return Math.round(userMonth(u,S.ym).tot.net/60*100)/100}catch(_){return 0}}
+function bonFetch(){const k=bonKey();BON.loading=k;return call('bonusList',{company_id:S.companyId,ym:S.ym}).then(d=>{if(BON.loading!==k)return;BON.key=k;BON.loading='';BON.err='';BON.items=d.items||[];BON.tpls=d.tpls||[];render()}).catch(x=>{if(BON.loading!==k)return;BON.key=k;BON.loading='';BON.items=[];BON.tpls=[];BON.err=x.message||'Chyba';render()})}
+function bonCalc(x){return x.kind==='fix'?'pevná suma':`${bonQ(x.qty||0)} ${x.kind==='hod'?'h':'×'} ${bonF(x.rate||0)} €`}
+function viewBonus(){
+  const c=companyOf(S.companyId);if(!c)return `<div class="card">Najprv založte firmu.</div>`;
+  if(BON.key!==bonKey()&&BON.loading!==bonKey())bonFetch();
+  const ready=BON.key===bonKey(),locked=isLocked(c.id,S.ym),canEdit=!locked||S.role==='admin';
+  const us=employees(c.id),uname=id=>{const u=S.users.find(x=>x.id===id);return u?snName(u.name):'?'};
+  const ed=BON.edit?(BON.editRec?BON.tpls:BON.items).find(x=>x.id===BON.edit):null;
+  const ord=(a,b)=>uname(a.user_id).localeCompare(uname(b.user_id),'sk')||String(a.label).localeCompare(String(b.label),'sk');
+  const items=BON.items.slice().sort(ord),tpls=BON.tpls.slice().sort(ord);
+  const total=items.reduce((s,x)=>s+(x.amount||0),0);
+  const per={};items.forEach(x=>{per[x.user_id]=(per[x.user_id]||0)+(x.amount||0)});
+  const acts=x=>canEdit?`<button class="btn sec sm" data-act="bonEdit" data-id="${x.id}" data-rec="${x.rec?1:0}">Upraviť</button> <button class="btn sec sm" data-act="bonDel" data-id="${x.id}" data-rec="${x.rec?1:0}">Zmazať</button>`:'';
+  const td='padding:6px 4px;border-top:1px solid var(--line,#ddd);vertical-align:top';
+  let rows='',last='';
+  for(const x of items){const first=x.user_id!==last;last=x.user_id;rows+=`<tr><td style="${td}">${first?`<b>${e(uname(x.user_id))}</b>`:''}</td><td style="${td}">${e(x.label)}<div class="muted small">${e(BON_K[x.kind]||'')} · ${e(bonCalc(x))}</div></td><td style="${td};text-align:right;white-space:nowrap">${bonF(x.amount||0)} €</td><td style="${td};text-align:right;white-space:nowrap">${acts(x)}</td></tr>`}
+  const sums=Object.keys(per).sort((a,b)=>uname(a).localeCompare(uname(b),'sk')).map(id=>`<span class="pill" style="margin:2px 4px 2px 0">${e(uname(id))}: ${bonF(per[id])} €</span>`).join('');
+  const kind=ed?ed.kind:'fix',curU=ed?ed.user_id:'';
+  const sel=us.map(u=>`<option value="${u.id}"${u.id===curU?' selected':''}>${e(snName(u.name))}</option>`).join('');
+  const kopt=Object.keys(BON_K).map(k=>`<option value="${k}"${k===kind?' selected':''}>${BON_K[k]}</option>`).join('');
+  const dis=n=>kind===n?'':'display:none';
+  const form=!canEdit?'':`<form data-form="bonAdd" class="card hi" style="margin-top:12px"><h3 style="margin-bottom:8px">${ed?'Upraviť položku':'Pridať odmenu / príplatok'}</h3>
+    <div class="row"><div class="f"><label>Zamestnanec</label><select name="user_id" data-act="bonSync" required>${ed?'':'<option value="">– vyberte –</option>'}${sel}</select></div>
+    <div class="f"><label>Typ</label><select name="kind" data-act="bonSync">${kopt}</select></div></div>
+    <div class="row"><div class="f"><label>Názov (napr. Odmena, Osobné ohodnotenie, Návšteva klienta)</label><input name="label" maxlength="60" list="bonLab" value="${e(ed?ed.label:'')}" required><datalist id="bonLab"><option value="Odmena"><option value="Prémia"><option value="Osobné ohodnotenie"><option value="Príplatok za hodinu"><option value="Návšteva klienta"></datalist></div></div>
+    <div class="row"><div class="f" data-bk="fix" style="${dis('fix')}"><label>Suma €</label><input name="amount" inputmode="decimal" value="${ed&&ed.kind==='fix'?e(String(ed.amount).replace('.',',')):''}"></div>
+    <div class="f" data-bk="hod pocet" style="${kind==='fix'?'display:none':''}"><label data-bkl>${kind==='hod'?'Počet hodín':'Počet'}</label><input name="qty" inputmode="decimal" value="${ed&&ed.kind!=='fix'&&ed.qty!=null?e(String(ed.qty).replace('.',',')):''}"></div>
+    <div class="f" data-bk="hod pocet" style="${kind==='fix'?'display:none':''}"><label>Sadzba € za jednotku</label><input name="rate" inputmode="decimal" value="${ed&&ed.kind!=='fix'&&ed.rate!=null?e(String(ed.rate).replace('.',',')):''}"></div></div>
+    <p class="muted small" data-bkh style="margin:4px 0">${kind==='hod'?'Hodiny sa predvyplnia z odpracovaného času v mesiaci, môžete ich upraviť.':''}</p>
+    ${ed?'':`<label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:400"><input type="checkbox" name="rec" value="1" style="width:auto"> Opakovať každý mesiac (uložiť ako opakovanú položku)</label>`}
+    <div class="row" style="margin-top:8px"><button class="btn">${ed?'Uložiť zmeny':'Pridať'}</button>${ed?'<button type="button" class="btn sec" data-act="bonCancel">Zrušiť</button>':''}</div></form>`;
+  const tp=tpls.length?`<div class="card" style="margin-top:12px"><h3 style="margin-bottom:6px">Opakované položky</h3><table style="width:100%;border-collapse:collapse"><tbody>${tpls.map(x=>`<tr><td style="${td}"><b>${e(uname(x.user_id))}</b></td><td style="${td}">${e(x.label)}<div class="muted small">${e(BON_K[x.kind]||'')} · ${x.kind==='fix'?bonF(x.amount||0)+' €':e(bonCalc(x))}</div></td><td style="${td};text-align:right;white-space:nowrap">${acts(x)}</td></tr>`).join('')}</tbody></table>${canEdit?`<div class="row" style="margin-top:8px"><button class="btn sec" data-act="bonApply">Predvyplniť do ${e(strLab(S.ym))}</button></div><p class="muted small" style="margin:6px 0 0">Doplní chýbajúce položky pre tento mesiac; už pridané sa nezdvoja. Pri hodinách sa použije odpracovaný čas z dochádzky.</p>`:''}</div>`:'';
+  return `<div class="card">${monthNav()}<h3 style="margin-bottom:6px">Odmeny a príplatky · ${e(c.name)}</h3>
+  ${locked?`<p class="note">Mesiac je uzavretý.${S.role==='admin'?' Ako administrátor ho môžete upraviť.':' Zmeny môže robiť len administrátor.'}</p>`:'<p class="muted small" style="margin:0 0 8px">Zadajte pred uzavretím mesiaca. Suma sa počíta automaticky.</p>'}
+  ${BON.err?`<p class="note">${e(BON.err)}</p>`:''}
+  ${!ready?'<p class="muted">Načítavam…</p>':items.length?`<table style="width:100%;border-collapse:collapse"><tbody>${rows}</tbody></table><div style="margin-top:8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div>${sums}</div><b>Spolu: ${bonF(total)} €</b></div><div class="row" style="margin-top:8px"><button class="btn sec" data-act="expBon">Stiahnuť CSV</button></div>`:'<p class="muted">Za tento mesiac zatiaľ nie sú žiadne položky.</p>'}
+  </div>${form}${tp}`}
+function bonCsv(c,items,uById){
+  const f=x=>(Math.round(x*100)/100).toString().replace('.',',');
+  const rows=[['Meno','Os. číslo','Položka','Typ','Počet/hodiny','Sadzba €','Suma €','Mesiac']];
+  const ord=items.slice().sort((a,b)=>snName((uById[a.user_id]||{}).name).localeCompare(snName((uById[b.user_id]||{}).name),'sk')||String(a.label).localeCompare(String(b.label),'sk'));
+  for(const x of ord){const u=uById[x.user_id]||{};rows.push([snName(u.name),u.os_cislo||'',x.label,BON_K[x.kind]||'',x.kind==='fix'?'':f(x.qty||0),x.kind==='fix'?'':f(x.rate||0),f(x.amount||0),S.ym])}
+  rows.push(['Spolu','','','','','',f(ord.reduce((s,x)=>s+(x.amount||0),0)),S.ym]);
+  return '﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n')}
+Object.assign(handlers,{
+  bonSync(el){const f=el.form;if(!f)return;const k=f.elements.kind.value;f.querySelectorAll('[data-bk]').forEach(d=>{d.style.display=d.dataset.bk.split(' ').indexOf(k)>=0?'':'none'});
+    const l=f.querySelector('[data-bkl]');if(l)l.textContent=k==='hod'?'Počet hodín':'Počet';
+    const h=f.querySelector('[data-bkh]');const u=S.users.find(x=>x.id===f.elements.user_id.value);
+    if(k==='hod'&&u){const hh=bonHours(u);if(h)h.textContent='Odpracované v mesiaci: '+bonQ(hh)+' h (predvyplnené, môžete upraviť).';const q=f.elements.qty;if(q&&(!q.value||q.dataset.auto==='1')){q.value=String(hh).replace('.',',');q.dataset.auto='1'}}else if(h)h.textContent=''},
+  bonEdit(el){BON.edit=el.dataset.id;BON.editRec=el.dataset.rec==='1';render()},
+  bonCancel(){BON.edit=null;render()},
+  bonDel(el){if(!confirm('Zmazať položku?'))return;return call('bonusDel',{id:el.dataset.id}).then(()=>{BON.edit=null;return bonFetch()}).then(()=>toast('Zmazané'))},
+  bonApply(){const c=companyOf(S.companyId),byId={};S.users.forEach(u=>{byId[u.id]=u});
+    const items=BON.tpls.map(t=>({tpl:t.id,qty:t.kind==='hod'?bonHours(byId[t.user_id]||{}):undefined}));
+    return call('bonusApply',{ym:S.ym,items}).then(r=>bonFetch().then(()=>toast(r.n?`Pridané položky: ${r.n}`:'Všetko už je pridané')))},
+  expBon(){const c=companyOf(S.companyId);const byId={};S.users.forEach(u=>{byId[u.id]=u});
+    const go=items=>saveFile(fileName('odmeny',c,'csv'),bonCsv(c,items,byId),'text/csv;charset=utf-8');
+    if(BON.key===bonKey())return go(BON.items);
+    return call('bonusList',{company_id:c.id,ym:S.ym}).then(d=>go(d.items||[]))}
+});
+Object.assign(forms,{
+  bonAdd:async(f,form)=>{const kind=f.get('kind');if(!f.get('user_id')){toast('Vyberte zamestnanca',true);return}
+    const a={user_id:f.get('user_id'),ym:S.ym,kind,label:f.get('label'),qty:f.get('qty'),rate:f.get('rate'),amount:f.get('amount')};
+    if(BON.edit){a.id=BON.edit;a.rec=BON.editRec}else if(f.get('rec'))a.rec=true;
+    const wasEdit=!!BON.edit;await call('bonusSave',a);BON.edit=null;BON.editRec=false;await bonFetch();toast(wasEdit?'Uložené':(a.rec?'Uložené ako opakovaná položka':'Pridané'))}
+});
+
 const KEEP=['saveCompany','login','saveLoc','saveStrCfg','strManual'];
 $app.addEventListener('click',ev=>{const el=ev.target.closest('[data-act]');if(!el||el.tagName==='SELECT')return;if(S.gridDirty&&!GRID_ACTS.has(el.dataset.act)){if(!confirm('Máte neuložené zmeny v tabuľke. Zahodiť ich?'))return;S.gridDirty=false}const fn=handlers[el.dataset.act];if(fn){ev.preventDefault();safe(()=>fn(el))}});
 $app.addEventListener('change',ev=>{const el=ev.target;if(el.matches&&el.matches('input[data-sbf]')&&S.sb){handlers.sbFiles(el);return}if(el.tagName==='SELECT'&&el.dataset.act){const fn=handlers[el.dataset.act];if(fn)safe(()=>fn(el))}});
